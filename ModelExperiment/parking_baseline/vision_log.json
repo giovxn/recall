@@ -1,0 +1,1062 @@
+[
+  {
+    "imageId": "park_001",
+    "timestamp": "2026-06-09T06:11:41Z",
+    "classification": "parking",
+    "smartLabel": "Parking spot",
+    "textWithSizes": []
+  },
+  {
+    "imageId": "park_002",
+    "timestamp": "2026-06-09T06:11:41Z",
+    "classification": "parking",
+    "smartLabel": "Parking · C5",
+    "textWithSizes": [
+      {
+        "text": "C5",
+        "size": 0.01744186
+      },
+      {
+        "text": "TO TH",
+        "size": 0.011627907
+      },
+      {
+        "text": "J90",
+        "size": 0.011627907
+      }
+    ]
+  },
+  {
+    "imageId": "park_003",
+    "timestamp": "2026-06-09T06:11:41Z",
+    "classification": "parking",
+    "smartLabel": "Parking · D04",
+    "textWithSizes": [
+      {
+        "text": "D04",
+        "size": 0.05
+      }
+    ]
+  },
+  {
+    "imageId": "park_004",
+    "timestamp": "2026-06-09T06:11:41Z",
+    "classification": "parking",
+    "smartLabel": "Parking · D6",
+    "textWithSizes": [
+      {
+        "text": "D6",
+        "size": 0.050613053
+      },
+      {
+        "text": "D6",
+        "size": 0.014534884
+      }
+    ]
+  },
+  {
+    "imageId": "park_005",
+    "timestamp": "2026-06-09T06:11:42Z",
+    "classification": "parking",
+    "smartLabel": "Parking · P6 F",
+    "textWithSizes": [
+      {
+        "text": "F",
+        "size": 0.02761628
+      },
+      {
+        "text": "P6",
+        "size": 0.023255814
+      }
+    ]
+  },
+  {
+    "imageId": "park_006",
+    "timestamp": "2026-06-09T06:11:42Z",
+    "classification": "parking",
+    "smartLabel": "Parking · IKEA",
+    "textWithSizes": [
+      {
+        "text": "IKEA",
+        "size": 0.0845384
+      }
+    ]
+  },
+  {
+    "imageId": "park_007",
+    "timestamp": "2026-06-09T06:11:42Z",
+    "classification": "parking",
+    "smartLabel": "Parking · B2",
+    "textWithSizes": [
+      {
+        "text": "S20",
+        "size": 0.039244186
+      },
+      {
+        "text": "B2",
+        "size": 0.02761628
+      },
+      {
+        "text": "S19",
+        "size": 0.013081395
+      },
+      {
+        "text": "R19",
+        "size": 0.011627907
+      }
+    ]
+  },
+  {
+    "imageId": "park_008",
+    "timestamp": "2026-06-09T06:11:42Z",
+    "classification": "parking",
+    "smartLabel": "Parking · A PARKING",
+    "textWithSizes": [
+      {
+        "text": "A PARKING",
+        "size": 0.031660017
+      },
+      {
+        "text": "5-301",
+        "size": 0.025889194
+      },
+      {
+        "text": "ING A LAILAG",
+        "size": 0.01157303
+      },
+      {
+        "text": "LEVEL",
+        "size": 0.01001954
+      }
+    ]
+  },
+  {
+    "imageId": "park_009",
+    "timestamp": "2026-06-09T06:11:42Z",
+    "classification": "memory",
+    "smartLabel": "68 A",
+    "textWithSizes": [
+      {
+        "text": "68 A",
+        "size": 0.8610093
+      }
+    ]
+  },
+  {
+    "imageId": "park_010",
+    "timestamp": "2026-06-09T06:11:43Z",
+    "classification": "parking",
+    "smartLabel": "Parking · LEVEL",
+    "textWithSizes": [
+      {
+        "text": "BOT",
+        "size": 0.17413534
+      },
+      {
+        "text": "LEVEL",
+        "size": 0.13912185
+      },
+      {
+        "text": "ROW",
+        "size": 0.118598744
+      },
+      {
+        "text": "RO",
+        "size": 0.07723168
+      },
+      {
+        "text": "N",
+        "size": 0.046511628
+      },
+      {
+        "text": "GALLERIA",
+        "size": 0.035311654
+      },
+      {
+        "text": "CENTRAL",
+        "size": 0.02723747
+      }
+    ]
+  },
+  {
+    "imageId": "park_011",
+    "timestamp": "2026-06-09T06:11:43Z",
+    "classification": "parking",
+    "smartLabel": "Parking · P1",
+    "textWithSizes": [
+      {
+        "text": "P1",
+        "size": 0.03343023
+      },
+      {
+        "text": "P1",
+        "size": 0.010174418
+      }
+    ]
+  },
+  {
+    "imageId": "park_012",
+    "timestamp": "2026-06-09T06:11:43Z",
+    "classification": "parking",
+    "smartLabel": "Parking · P1 E",
+    "textWithSizes": [
+      {
+        "text": "12",
+        "size": 0.09593023
+      },
+      {
+        "text": "P1",
+        "size": 0.046511628
+      },
+      {
+        "text": "E",
+        "size": 0.042151164
+      },
+      {
+        "text": "LOBBY",
+        "size": 0.028779067
+      },
+      {
+        "text": "SGMO",
+        "size": 0.0286647
+      },
+      {
+        "text": "ROW",
+        "size": 0.023074707
+      },
+      {
+        "text": "LEVEL",
+        "size": 0.022639211
+      },
+      {
+        "text": "LN",
+        "size": 0.021802325
+      }
+    ]
+  },
+  {
+    "imageId": "park_013",
+    "timestamp": "2026-06-09T06:11:43Z",
+    "classification": "parking",
+    "smartLabel": "Parking spot",
+    "textWithSizes": [
+      {
+        "text": "D",
+        "size": 0.35416666
+      }
+    ]
+  },
+  {
+    "imageId": "park_014",
+    "timestamp": "2026-06-09T06:11:43Z",
+    "classification": "parking",
+    "smartLabel": "Parking · P2 D",
+    "textWithSizes": [
+      {
+        "text": "P2",
+        "size": 0.024709303
+      },
+      {
+        "text": "D",
+        "size": 0.023255814
+      },
+      {
+        "text": "WE ARE WORKING",
+        "size": 0.009540918
+      },
+      {
+        "text": "YOUR EXPERIENCE",
+        "size": 0.008794573
+      },
+      {
+        "text": "TO ENHANCE",
+        "size": 0.007333333
+      },
+      {
+        "text": "WE ARE WORK",
+        "size": 0.006085271
+      }
+    ]
+  },
+  {
+    "imageId": "park_015",
+    "timestamp": "2026-06-09T06:11:44Z",
+    "classification": "parking",
+    "smartLabel": "Parking · A PARKINS",
+    "textWithSizes": [
+      {
+        "text": "M",
+        "size": 0.024709303
+      },
+      {
+        "text": "10",
+        "size": 0.018895349
+      },
+      {
+        "text": "A PARKINS",
+        "size": 0.016139535
+      },
+      {
+        "text": "63267",
+        "size": 0.014534883
+      },
+      {
+        "text": "M",
+        "size": 0.010174418
+      },
+      {
+        "text": "PARK",
+        "size": 0.00872093
+      },
+      {
+        "text": "PARKING",
+        "size": 0.0072674416
+      }
+    ]
+  },
+  {
+    "imageId": "park_016",
+    "timestamp": "2026-06-09T06:11:44Z",
+    "classification": "parking",
+    "smartLabel": "Parking · P7 P",
+    "textWithSizes": [
+      {
+        "text": "P7",
+        "size": 0.021802325
+      },
+      {
+        "text": "P",
+        "size": 0.014534883
+      },
+      {
+        "text": "7",
+        "size": 0.014534883
+      }
+    ]
+  },
+  {
+    "imageId": "park_017",
+    "timestamp": "2026-06-09T06:11:44Z",
+    "classification": "parking",
+    "smartLabel": "Parking · L 2",
+    "textWithSizes": [
+      {
+        "text": "42025",
+        "size": 0.024709303
+      },
+      {
+        "text": "ROM 10",
+        "size": 0.020348838
+      },
+      {
+        "text": "B",
+        "size": 0.020348838
+      },
+      {
+        "text": "LEVEL 2",
+        "size": 0.013081395
+      }
+    ]
+  },
+  {
+    "imageId": "park_018",
+    "timestamp": "2026-06-09T06:11:44Z",
+    "classification": "parking",
+    "smartLabel": "Parking · P2",
+    "textWithSizes": [
+      {
+        "text": "P2",
+        "size": 0.03488372
+      },
+      {
+        "text": "30633",
+        "size": 0.030813955
+      },
+      {
+        "text": "SSEL JACKEN",
+        "size": 0.014666666
+      },
+      {
+        "text": "LIFTS TO MALL",
+        "size": 0.013333334
+      }
+    ]
+  },
+  {
+    "imageId": "park_019",
+    "timestamp": "2026-06-09T06:11:45Z",
+    "classification": "parking",
+    "smartLabel": "32449",
+    "textWithSizes": [
+      {
+        "text": "CPWP",
+        "size": 0.10008363
+      },
+      {
+        "text": "CPWP",
+        "size": 0.09678229
+      },
+      {
+        "text": "CPWP",
+        "size": 0.07104386
+      },
+      {
+        "text": "32449",
+        "size": 0.011627907
+      }
+    ]
+  },
+  {
+    "imageId": "park_020",
+    "timestamp": "2026-06-09T06:11:45Z",
+    "classification": "parking",
+    "smartLabel": "Parking · G23",
+    "textWithSizes": [
+      {
+        "text": "G23",
+        "size": 0.046536032
+      },
+      {
+        "text": "P2",
+        "size": 0.039244186
+      },
+      {
+        "text": "P2",
+        "size": 0.01744186
+      },
+      {
+        "text": "F",
+        "size": 0.011627907
+      }
+    ]
+  },
+  {
+    "imageId": "park_021",
+    "timestamp": "2026-06-09T06:11:45Z",
+    "classification": "parking",
+    "smartLabel": "Parking · B1",
+    "textWithSizes": [
+      {
+        "text": "KIOOBIBU",
+        "size": 0.09918926
+      },
+      {
+        "text": "B1",
+        "size": 0.040697675
+      },
+      {
+        "text": "LEVEL",
+        "size": 0.02287962
+      },
+      {
+        "text": "ZIONE",
+        "size": 0.013081395
+      }
+    ]
+  },
+  {
+    "imageId": "park_022",
+    "timestamp": "2026-06-09T06:11:45Z",
+    "classification": "parking",
+    "smartLabel": "Parking · LEVEL LOBBY",
+    "textWithSizes": [
+      {
+        "text": "45",
+        "size": 0.087739505
+      },
+      {
+        "text": "12",
+        "size": 0.08245751
+      },
+      {
+        "text": "PL A P1",
+        "size": 0.050407454
+      },
+      {
+        "text": "A",
+        "size": 0.03488372
+      },
+      {
+        "text": "BOM",
+        "size": 0.03226035
+      },
+      {
+        "text": "ROW",
+        "size": 0.0240161
+      },
+      {
+        "text": "PSAS",
+        "size": 0.023393055
+      },
+      {
+        "text": "44",
+        "size": 0.023255814
+      },
+      {
+        "text": "LEVEL LOBBY",
+        "size": 0.02191856
+      },
+      {
+        "text": "RAMMS",
+        "size": 0.021522807
+      },
+      {
+        "text": "SGIMO",
+        "size": 0.020348838
+      },
+      {
+        "text": "OAY",
+        "size": 0.019750344
+      },
+      {
+        "text": "LN",
+        "size": 0.015988372
+      },
+      {
+        "text": "LODOY",
+        "size": 0.014534883
+      },
+      {
+        "text": "CICH",
+        "size": 0.00872093
+      }
+    ]
+  },
+  {
+    "imageId": "park_023",
+    "timestamp": "2026-06-09T06:11:46Z",
+    "classification": "parking",
+    "smartLabel": "Parking · P6 E",
+    "textWithSizes": [
+      {
+        "text": "P6",
+        "size": 0.014534883
+      },
+      {
+        "text": "E",
+        "size": 0.013081395
+      }
+    ]
+  },
+  {
+    "imageId": "park_024",
+    "timestamp": "2026-06-09T06:11:46Z",
+    "classification": "parking",
+    "smartLabel": "Parking · P1 LN",
+    "textWithSizes": [
+      {
+        "text": "41",
+        "size": 0.05232558
+      },
+      {
+        "text": "B PI",
+        "size": 0.023255814
+      },
+      {
+        "text": "41",
+        "size": 0.021802325
+      },
+      {
+        "text": "40 40",
+        "size": 0.017596899
+      },
+      {
+        "text": "LOBBY",
+        "size": 0.016198877
+      },
+      {
+        "text": "DAJ",
+        "size": 0.0130282175
+      },
+      {
+        "text": "LEVEL",
+        "size": 0.012030856
+      },
+      {
+        "text": "SGIMO",
+        "size": 0.011627907
+      },
+      {
+        "text": "P1",
+        "size": 0.010174419
+      },
+      {
+        "text": "ROW",
+        "size": 0.010174418
+      },
+      {
+        "text": "LN",
+        "size": 0.00872093
+      },
+      {
+        "text": "LEVE",
+        "size": 0.00872093
+      },
+      {
+        "text": "SGINI",
+        "size": 0.00872093
+      },
+      {
+        "text": "56749",
+        "size": 0.007267442
+      }
+    ]
+  },
+  {
+    "imageId": "park_025",
+    "timestamp": "2026-06-09T06:11:46Z",
+    "classification": "parking",
+    "smartLabel": "Parking spot",
+    "textWithSizes": [
+      {
+        "text": "A",
+        "size": 0.031976745
+      }
+    ]
+  },
+  {
+    "imageId": "park_026",
+    "timestamp": "2026-06-09T06:11:46Z",
+    "classification": "parking",
+    "smartLabel": "Parking · P5 AA",
+    "textWithSizes": [
+      {
+        "text": "647",
+        "size": 0.0785461
+      },
+      {
+        "text": "P5",
+        "size": 0.023255814
+      },
+      {
+        "text": "AA",
+        "size": 0.021802325
+      },
+      {
+        "text": "P5",
+        "size": 0.011627907
+      },
+      {
+        "text": "AA",
+        "size": 0.011627907
+      }
+    ]
+  },
+  {
+    "imageId": "park_027",
+    "timestamp": "2026-06-09T06:11:47Z",
+    "classification": "parking",
+    "smartLabel": "E · 6978",
+    "textWithSizes": [
+      {
+        "text": "E",
+        "size": 0.013081395
+      },
+      {
+        "text": "6978",
+        "size": 0.010174418
+      },
+      {
+        "text": "63920",
+        "size": 0.010174418
+      }
+    ]
+  },
+  {
+    "imageId": "park_028",
+    "timestamp": "2026-06-09T06:11:47Z",
+    "classification": "parking",
+    "smartLabel": "Parking · C8",
+    "textWithSizes": [
+      {
+        "text": "PORSCHE",
+        "size": 0.04431569
+      },
+      {
+        "text": "98759",
+        "size": 0.040697675
+      },
+      {
+        "text": "CAYENNES",
+        "size": 0.036125075
+      },
+      {
+        "text": "C8",
+        "size": 0.023255814
+      },
+      {
+        "text": "H",
+        "size": 0.01744186
+      },
+      {
+        "text": "4691",
+        "size": 0.015988372
+      }
+    ]
+  },
+  {
+    "imageId": "park_029",
+    "timestamp": "2026-06-09T06:11:47Z",
+    "classification": "parking",
+    "smartLabel": "Parking spot",
+    "textWithSizes": []
+  },
+  {
+    "imageId": "park_030",
+    "timestamp": "2026-06-09T06:11:47Z",
+    "classification": "parking",
+    "smartLabel": "Parking · P1 N",
+    "textWithSizes": [
+      {
+        "text": "DRIN",
+        "size": 0.052775376
+      },
+      {
+        "text": "P1",
+        "size": 0.029069768
+      },
+      {
+        "text": "N",
+        "size": 0.029069768
+      }
+    ]
+  },
+  {
+    "imageId": "park_031",
+    "timestamp": "2026-06-09T06:11:47Z",
+    "classification": "parking",
+    "smartLabel": "Parking · P5 K",
+    "textWithSizes": [
+      {
+        "text": "P5",
+        "size": 0.075581394
+      },
+      {
+        "text": "K",
+        "size": 0.06395349
+      },
+      {
+        "text": "K",
+        "size": 0.046511628
+      },
+      {
+        "text": "P5",
+        "size": 0.011627907
+      }
+    ]
+  },
+  {
+    "imageId": "park_032",
+    "timestamp": "2026-06-09T06:11:48Z",
+    "classification": "parking",
+    "smartLabel": "Parking · D02",
+    "textWithSizes": [
+      {
+        "text": "DO2",
+        "size": 0.02616279
+      },
+      {
+        "text": "D02",
+        "size": 0.01744186
+      },
+      {
+        "text": "ROW",
+        "size": 0.011627907
+      },
+      {
+        "text": "ROW",
+        "size": 0.011627907
+      },
+      {
+        "text": "DOZ",
+        "size": 0.007267442
+      }
+    ]
+  },
+  {
+    "imageId": "park_033",
+    "timestamp": "2026-06-09T06:11:48Z",
+    "classification": "parking",
+    "smartLabel": "Parking · C07",
+    "textWithSizes": [
+      {
+        "text": "C07",
+        "size": 0.01744186
+      },
+      {
+        "text": "ROW",
+        "size": 0.011627907
+      },
+      {
+        "text": "CO7",
+        "size": 0.00872093
+      },
+      {
+        "text": "ROW",
+        "size": 0.007267442
+      }
+    ]
+  },
+  {
+    "imageId": "park_034",
+    "timestamp": "2026-06-09T06:11:48Z",
+    "classification": "memory",
+    "smartLabel": "AUTOMATI",
+    "textWithSizes": [
+      {
+        "text": "AUTOMATI",
+        "size": 0.059971593
+      }
+    ]
+  },
+  {
+    "imageId": "park_035",
+    "timestamp": "2026-06-09T06:11:49Z",
+    "classification": "place",
+    "smartLabel": "FA-",
+    "textWithSizes": [
+      {
+        "text": "FA-",
+        "size": 0.011627912
+      }
+    ]
+  },
+  {
+    "imageId": "park_036",
+    "timestamp": "2026-06-09T06:11:49Z",
+    "classification": "parking",
+    "smartLabel": "Parking · ZONE SILKIN",
+    "textWithSizes": [
+      {
+        "text": "PATROL",
+        "size": 0.023239449
+      },
+      {
+        "text": "6003",
+        "size": 0.013081395
+      },
+      {
+        "text": "ZONE SILKIN",
+        "size": 0.010174418
+      }
+    ]
+  },
+  {
+    "imageId": "park_037",
+    "timestamp": "2026-06-09T06:11:50Z",
+    "classification": "parking",
+    "smartLabel": "Parking · 0-3",
+    "textWithSizes": [
+      {
+        "text": "0-3",
+        "size": 0.06540698
+      },
+      {
+        "text": "00",
+        "size": 0.02761628
+      }
+    ]
+  },
+  {
+    "imageId": "park_038",
+    "timestamp": "2026-06-09T06:11:50Z",
+    "classification": "memory",
+    "smartLabel": "Memory",
+    "textWithSizes": []
+  },
+  {
+    "imageId": "park_039",
+    "timestamp": "2026-06-09T06:11:50Z",
+    "classification": "parking",
+    "smartLabel": "4696",
+    "textWithSizes": [
+      {
+        "text": "4696",
+        "size": 0.06395349
+      },
+      {
+        "text": "DUPPI",
+        "size": 0.039295487
+      }
+    ]
+  },
+  {
+    "imageId": "park_040",
+    "timestamp": "2026-06-09T06:11:51Z",
+    "classification": "parking",
+    "smartLabel": "Parking · C4",
+    "textWithSizes": [
+      {
+        "text": "CA",
+        "size": 0.013081395
+      },
+      {
+        "text": "C4",
+        "size": 0.013081395
+      },
+      {
+        "text": "CS",
+        "size": 0.0072674416
+      },
+      {
+        "text": "CE",
+        "size": 0.0072674416
+      }
+    ]
+  },
+  {
+    "imageId": "park_041",
+    "timestamp": "2026-06-09T06:11:51Z",
+    "classification": "parking",
+    "smartLabel": "Parking · P1 J",
+    "textWithSizes": [
+      {
+        "text": "P1",
+        "size": 0.030523254
+      },
+      {
+        "text": "J",
+        "size": 0.029069768
+      }
+    ]
+  },
+  {
+    "imageId": "park_042",
+    "timestamp": "2026-06-09T06:11:51Z",
+    "classification": "parking",
+    "smartLabel": "Parking · P5 B",
+    "textWithSizes": [
+      {
+        "text": "P5",
+        "size": 0.013081395
+      },
+      {
+        "text": "B",
+        "size": 0.010174418
+      }
+    ]
+  },
+  {
+    "imageId": "park_043",
+    "timestamp": "2026-06-09T06:11:51Z",
+    "classification": "parking",
+    "smartLabel": "Parking · P2",
+    "textWithSizes": [
+      {
+        "text": "333",
+        "size": 0.03887523
+      },
+      {
+        "text": "89680",
+        "size": 0.035159566
+      },
+      {
+        "text": "131-",
+        "size": 0.017869359
+      },
+      {
+        "text": "L 11",
+        "size": 0.012
+      },
+      {
+        "text": "P2",
+        "size": 0.011627907
+      }
+    ]
+  },
+  {
+    "imageId": "park_044",
+    "timestamp": "2026-06-09T06:11:52Z",
+    "classification": "parking",
+    "smartLabel": "Parking · H 243",
+    "textWithSizes": [
+      {
+        "text": "H",
+        "size": 0.024709303
+      },
+      {
+        "text": "243",
+        "size": 0.013081395
+      },
+      {
+        "text": "5006",
+        "size": 0.011627907
+      }
+    ]
+  },
+  {
+    "imageId": "park_045",
+    "timestamp": "2026-06-09T06:11:52Z",
+    "classification": "memory",
+    "smartLabel": "Memory",
+    "textWithSizes": []
+  },
+  {
+    "imageId": "park_046",
+    "timestamp": "2026-06-09T06:11:53Z",
+    "classification": "parking",
+    "smartLabel": "Parking · YOU HAVE PARKED",
+    "textWithSizes": [
+      {
+        "text": "B5 B5",
+        "size": 0.08766667
+      },
+      {
+        "text": "T",
+        "size": 0.015988372
+      },
+      {
+        "text": "58605",
+        "size": 0.015988372
+      },
+      {
+        "text": "TO THE MALL",
+        "size": 0.013309921
+      },
+      {
+        "text": "SHARMH 2 2C",
+        "size": 0.011493881
+      },
+      {
+        "text": "REMEMBER WHERE",
+        "size": 0.010174418
+      },
+      {
+        "text": "YOU HAVE PARKED",
+        "size": 0.008841085
+      }
+    ]
+  },
+  {
+    "imageId": "park_047",
+    "timestamp": "2026-06-09T06:11:53Z",
+    "classification": "parking",
+    "smartLabel": "58605",
+    "textWithSizes": [
+      {
+        "text": "B5 B5",
+        "size": 0.0835
+      },
+      {
+        "text": "TO THE MALL",
+        "size": 0.017096832
+      },
+      {
+        "text": "58605",
+        "size": 0.014534884
+      },
+      {
+        "text": "REMEMBER WHERE",
+        "size": 0.0114915585
+      },
+      {
+        "text": "YOU HAVE PACED",
+        "size": 0.01149111
+      },
+      {
+        "text": "BLI LOM",
+        "size": 0.008965116
+      }
+    ]
+  }
+]

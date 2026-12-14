@@ -18,8 +18,7 @@ struct CaptureView: View {
     
     @State private var showSavedFeedback = false
     #if DEBUG
-    @State private var showDebugShareSheet = false
-    @State private var debugShareURL: URL?
+    @State private var shareableLogURL: ShareableFileURL?
     #endif
     
     var body: some View {
@@ -136,6 +135,8 @@ struct CaptureView: View {
                     Spacer()
                     VStack(alignment: .trailing, spacing: 6) {
                         Button("Run Batch") {
+                            let check = VisionAnalyzer.debugBatchPreflight()
+                            print("DEBUG UI — batch images available: \(check.found)/84")
                             VisionAnalyzer.runDebugBatch()
                         }
                         .font(.system(size: 10, weight: .medium))
@@ -146,11 +147,19 @@ struct CaptureView: View {
 
                         Button("Export Log") {
                             if let url = VisionAnalyzer.debugLogFileURL() {
-                                debugShareURL = url
-                                showDebugShareSheet = true
+                                shareableLogURL = ShareableFileURL(url: url)
                             } else {
                                 print("DEBUG EXPORT — vision_log.json not found")
                             }
+                        }
+                        .font(.system(size: 10, weight: .medium))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 5)
+                        .background(.black.opacity(0.45), in: Capsule())
+                        .foregroundStyle(.white.opacity(0.8))
+
+                        Button("Log Path") {
+                            VisionAnalyzer.printDebugLogLocation()
                         }
                         .font(.system(size: 10, weight: .medium))
                         .padding(.horizontal, 8)
@@ -174,10 +183,9 @@ struct CaptureView: View {
             camera.stopSession()
         }
         #if DEBUG
-        .sheet(isPresented: $showDebugShareSheet) {
-            if let debugShareURL {
-                ShareSheet(activityItems: [debugShareURL])
-            }
+        .sheet(item: $shareableLogURL) { item in
+            ShareSheet(activityItems: [item.url])
+                .presentationDetents([.medium, .large])
         }
         #endif
     }
@@ -279,14 +287,43 @@ struct CaptureView: View {
 }
 
 #if DEBUG
+private struct ShareableFileURL: Identifiable {
+    let id = UUID()
+    let url: URL
+}
+
 private struct ShareSheet: UIViewControllerRepresentable {
     let activityItems: [Any]
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
+        let controller = UIActivityViewController(
+            activityItems: activityItems,
+            applicationActivities: nil
+        )
+        controller.completionWithItemsHandler = { _, _, _, _ in
+            context.coordinator.onDismiss?()
+        }
+        return controller
     }
 
-    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {
+        if let popover = uiViewController.popoverPresentationController {
+            popover.sourceView = uiViewController.view
+            popover.sourceRect = CGRect(
+                x: uiViewController.view.bounds.midX,
+                y: uiViewController.view.bounds.midY,
+                width: 1,
+                height: 1
+            )
+            popover.permittedArrowDirections = []
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    final class Coordinator {
+        var onDismiss: (() -> Void)?
+    }
 }
 #endif
 

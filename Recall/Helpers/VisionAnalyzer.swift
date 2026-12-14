@@ -1,6 +1,7 @@
 import Vision
 import UIKit
 import CoreImage
+import CoreML
 import Foundation
 
 struct MemoryAnalysis {
@@ -14,13 +15,25 @@ class VisionAnalyzer {
     static let shared = VisionAnalyzer()
     private let ocrMinConfidence: Float = 0.55
     private let ocrFallbackConfidence: Float = 0.28
+    private let plateMinConfidence: Float = 0.35
+    private static let plateModelLock = NSLock()
+    private static var cachedPlateDetectionModel: VNCoreMLModel?
     #if DEBUG
     private static let debugLogQueue = DispatchQueue(label: "recall.vision.debugLogQueue")
     #endif
     
-    func analyze(imageData: Data, completion: @escaping (MemoryAnalysis) -> Void) {
+    func analyze(
+        imageData: Data,
+        debugImageId: String? = nil,
+        completion: @escaping (MemoryAnalysis) -> Void
+    ) {
         guard let uiImage = UIImage(data: imageData),
-              let cgImage = uiImage.cgImage else {
+              let cgImage = Self.cgImageForVision(from: uiImage) else {
+            #if DEBUG
+            if let debugImageId {
+                print("DEBUG ANALYZE SKIP — decode failed for \(debugImageId)")
+            }
+            #endif
             completion(
                 MemoryAnalysis(
                     classification: "memory",
@@ -33,30 +46,20 @@ class VisionAnalyzer {
         }
         
         var classification = "memory"
-        var detectedText: [String] = []
-        var textWithSizes: [(text: String, size: CGFloat)] = []
+        var fullImageText: [String] = []
+        var fullImageTextWithSizes: [(text: String, size: CGFloat)] = []
+        var plateCropTextWithSizes: [(text: String, size: CGFloat)] = []
+        var plateDetected = false
         let dominantColor = extractDominantColor(from: uiImage)
         
         let group = DispatchGroup()
         
         group.enter()
-        let textRequest = VNRecognizeTextRequest { request, _ in
-            defer { group.leave() }
-            guard let observations = request.results as? [VNRecognizedTextObservation] else { return }
-            for observation in observations {
-                guard let candidate = self.bestTextCandidate(from: observation) else { continue }
-                let text = Self.normalizeOCRText(candidate.string)
-                guard !text.isEmpty else { continue }
-                let size = observation.boundingBox.height
-                detectedText.append(text)
-                textWithSizes.append((text: text, size: size))
-            }
-            textWithSizes.sort { $0.size > $1.size }
-            detectedText = Self.deduplicatedText(detectedText)
+        runTextRecognition(on: cgImage, minimumTextHeight: 0.02) { tokens, sizedTokens in
+            fullImageText = tokens
+            fullImageTextWithSizes = sizedTokens
+            group.leave()
         }
-        textRequest.recognitionLevel = .accurate
-        textRequest.usesLanguageCorrection = true
-        textRequest.minimumTextHeight = 0.02
         
         group.enter()
         let classifyRequest = VNClassifyImageRequest { request, _ in
@@ -66,14 +69,41 @@ class VisionAnalyzer {
             classification = Self.mapClassification(top.map { $0.identifier })
         }
         
+        group.enter()
+        detectPlateRegion(in: cgImage) { region in
+            guard let region,
+                  let crop = Self.cropCGImage(cgImage, visionBoundingBox: region) else {
+                group.leave()
+                return
+            }
+            plateDetected = true
+            self.runTextRecognition(on: crop, minimumTextHeight: 0.015, plateMode: true) { _, sizedTokens in
+                plateCropTextWithSizes = sizedTokens
+                group.leave()
+            }
+        }
+        
         let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
-        try? handler.perform([textRequest, classifyRequest])
+        do {
+            try handler.perform([classifyRequest])
+        } catch {
+            #if DEBUG
+            if let debugImageId {
+                print("DEBUG ANALYZE ERROR — Vision perform failed for \(debugImageId): \(error)")
+            }
+            #endif
+        }
         
         group.notify(queue: .main) {
+            let detectedText = Self.deduplicatedText(
+                fullImageText + plateCropTextWithSizes.map(\.text)
+            )
             let smartLabel = Self.buildSmartLabel(
                 classification: classification,
                 detectedText: detectedText,
-                textWithSizes: textWithSizes
+                fullImageTextWithSizes: fullImageTextWithSizes,
+                plateCropTextWithSizes: plateCropTextWithSizes,
+                plateDetected: plateDetected
             )
             let inferredFromLabel = Self.inferClassification(fromSmartLabel: smartLabel)
             if inferredFromLabel != "memory" {
@@ -82,8 +112,13 @@ class VisionAnalyzer {
                 classification = inferredFromText
             }
             #if DEBUG
+            if plateDetected {
+                let plateTokenCount = plateCropTextWithSizes.count
+                print("DEBUG PLATE — crop OCR tokens: \(plateTokenCount) → \(smartLabel)")
+            }
             Self.logDebugAnalysis(
-                textWithSizes: textWithSizes,
+                imageId: debugImageId,
+                textWithSizes: fullImageTextWithSizes + plateCropTextWithSizes,
                 smartLabel: smartLabel,
                 classification: classification
             )
@@ -98,21 +133,185 @@ class VisionAnalyzer {
         }
     }
     
+    // MARK: - Plate detection
+    private static func plateDetectionModel() -> VNCoreMLModel? {
+        plateModelLock.lock()
+        defer { plateModelLock.unlock() }
+        if let cachedPlateDetectionModel { return cachedPlateDetectionModel }
+        guard let modelURL = Bundle.main.url(forResource: "PlateDetector", withExtension: "mlmodelc") else {
+            #if DEBUG
+            print("DEBUG PLATE — PlateDetector.mlmodelc not found in app bundle")
+            #endif
+            return nil
+        }
+        guard let mlModel = try? MLModel(contentsOf: modelURL),
+              let vnModel = try? VNCoreMLModel(for: mlModel) else {
+            return nil
+        }
+        cachedPlateDetectionModel = vnModel
+        return vnModel
+    }
+
+    private func detectPlateRegion(
+        in cgImage: CGImage,
+        completion: @escaping (CGRect?) -> Void
+    ) {
+        guard let model = Self.plateDetectionModel() else {
+            completion(nil)
+            return
+        }
+
+        let request = VNCoreMLRequest(model: model) { request, error in
+            #if DEBUG
+            if let error {
+                print("DEBUG PLATE — detection failed: \(error.localizedDescription)")
+            }
+            #endif
+            guard let observations = request.results as? [VNRecognizedObjectObservation] else {
+                completion(nil)
+                return
+            }
+            completion(Self.bestPlateRegion(from: observations, minConfidence: self.plateMinConfidence))
+        }
+        request.imageCropAndScaleOption = .scaleFill
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+            do {
+                try handler.perform([request])
+            } catch {
+                #if DEBUG
+                print("DEBUG PLATE — perform failed: \(error.localizedDescription)")
+                #endif
+                completion(nil)
+            }
+        }
+    }
+
+    private static func bestPlateRegion(
+        from observations: [VNRecognizedObjectObservation],
+        minConfidence: Float
+    ) -> CGRect? {
+        let candidates = observations
+            .filter { $0.confidence >= minConfidence }
+            .sorted {
+                regionScore($0.boundingBox, confidence: $0.confidence)
+                    > regionScore($1.boundingBox, confidence: $1.confidence)
+            }
+        guard let primary = candidates.first else { return nil }
+
+        let overlapping = candidates.dropFirst().filter {
+            intersectionOverUnion(primary.boundingBox, $0.boundingBox) > 0.25
+        }
+        guard !overlapping.isEmpty else { return primary.boundingBox }
+        return unionBoundingBoxes([primary.boundingBox] + overlapping.map(\.boundingBox))
+    }
+
+    private static func regionScore(_ box: CGRect, confidence: Float) -> CGFloat {
+        CGFloat(confidence) * box.width * box.height
+    }
+
+    private static func intersectionOverUnion(_ a: CGRect, _ b: CGRect) -> CGFloat {
+        let intersection = a.intersection(b)
+        guard !intersection.isNull else { return 0 }
+        let intersectionArea = intersection.width * intersection.height
+        let unionArea = (a.width * a.height) + (b.width * b.height) - intersectionArea
+        guard unionArea > 0 else { return 0 }
+        return intersectionArea / unionArea
+    }
+
+    private static func unionBoundingBoxes(_ boxes: [CGRect]) -> CGRect {
+        boxes.reduce(.null) { partial, box in
+            partial.isNull ? box : partial.union(box)
+        }
+    }
+
+    private static func cropCGImage(_ image: CGImage, visionBoundingBox: CGRect) -> CGImage? {
+        let pixelWidth = CGFloat(image.width)
+        let pixelHeight = CGFloat(image.height)
+        var rect = CGRect(
+            x: visionBoundingBox.minX * pixelWidth,
+            y: (1 - visionBoundingBox.maxY) * pixelHeight,
+            width: visionBoundingBox.width * pixelWidth,
+            height: visionBoundingBox.height * pixelHeight
+        )
+        let padX = rect.width * 0.06
+        let padY = rect.height * 0.06
+        rect = rect.insetBy(dx: -padX, dy: -padY)
+        rect = rect.intersection(CGRect(x: 0, y: 0, width: pixelWidth, height: pixelHeight))
+        guard rect.width > 8, rect.height > 8 else { return nil }
+        return image.cropping(to: rect.integral)
+    }
+
+    private func runTextRecognition(
+        on cgImage: CGImage,
+        minimumTextHeight: Float,
+        plateMode: Bool = false,
+        completion: @escaping ([String], [(text: String, size: CGFloat)]) -> Void
+    ) {
+        var detectedText: [String] = []
+        var textWithSizes: [(text: String, size: CGFloat)] = []
+
+        let request = VNRecognizeTextRequest { request, _ in
+            guard let observations = request.results as? [VNRecognizedTextObservation] else {
+                completion([], [])
+                return
+            }
+            for observation in observations {
+                guard let candidate = self.bestTextCandidate(from: observation, plateMode: plateMode) else { continue }
+                let text = Self.normalizeOCRText(candidate.string)
+                guard !text.isEmpty else { continue }
+                let size = observation.boundingBox.height
+                detectedText.append(text)
+                textWithSizes.append((text: text, size: size))
+            }
+            textWithSizes.sort { $0.size > $1.size }
+            completion(Self.deduplicatedText(detectedText), textWithSizes)
+        }
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = false
+        request.minimumTextHeight = minimumTextHeight
+        if plateMode {
+            request.recognitionLanguages = ["en-US", "ar"]
+        }
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+            do {
+                try handler.perform([request])
+            } catch {
+                completion([], [])
+            }
+        }
+    }
+
     // MARK: - Smart Label
     private static func buildSmartLabel(
         classification: String,
         detectedText: [String],
-        textWithSizes: [(text: String, size: CGFloat)]
+        fullImageTextWithSizes: [(text: String, size: CGFloat)],
+        plateCropTextWithSizes: [(text: String, size: CGFloat)],
+        plateDetected: Bool
     ) -> String {
-        
-        // Unified text context — handles both parking and plates
-        if let contextLabel = extractTextContext(from: textWithSizes) {
+        // Parking signs and markers always come from the full frame first.
+        if let contextLabel = extractParkingContext(from: fullImageTextWithSizes) {
             return contextLabel
         }
-        
+
+        // Plate detector crop gives much cleaner OCR for license plates.
+        if !plateCropTextWithSizes.isEmpty,
+           let plateLabel = extractPlateContext(from: plateCropTextWithSizes) {
+            return plateLabel
+        }
+
+        if let plateLabel = extractPlateContext(from: fullImageTextWithSizes) {
+            return plateLabel
+        }
+
+        let textWithSizes = fullImageTextWithSizes + plateCropTextWithSizes
         let usefulText = prioritizedContextText(
             from: textWithSizes,
-            classification: classification
+            classification: plateDetected ? "parking" : classification
         )
         
         switch classification {
@@ -136,7 +335,7 @@ class VisionAnalyzer {
     }
     
     // MARK: - Unified Text Context (parking vs plate decision tree)
-    private static func extractTextContext(from textWithSizes: [(text: String, size: CGFloat)]) -> String? {
+    private static func extractParkingContext(from textWithSizes: [(text: String, size: CGFloat)]) -> String? {
         let normalizedItems = textWithSizes
             .map { (text: normalizeOCRText($0.text), size: $0.size) }
             .filter { !$0.text.isEmpty }
@@ -239,38 +438,141 @@ class VisionAnalyzer {
             return "Parking · \(keywordText)"
         }
 
-        // 3) Plate-like fallback
-        let letterCodes = normalizedItems
-            .filter { regexMatch($0.text, "^[A-Z]{1,3}$") }
-            .sorted { $0.size > $1.size }
-        let numbers = normalizedItems
-            .filter { regexMatch($0.text, "^[0-9]{1,6}$") }
-            .sorted { $0.size > $1.size }
-
-        guard let bestNumber = numbers.first?.text else { return nil }
-        let digits = bestNumber.count
-        let emirateName = normalizedItems.first(where: { item in
-            emirates.contains(where: { item.text.localizedCaseInsensitiveContains($0) })
-        })?.text
-
-        if let emirateName {
-            let bestLetters = letterCodes.first?.text
-            var parts = [emirateName]
-            if let bestLetters { parts.append(bestLetters) }
-            parts.append(bestNumber)
-            return parts.joined(separator: " · ")
-        }
-
-        if digits >= 4, let bestLetters = letterCodes.first?.text {
-            return "\(bestLetters) · \(bestNumber)"
-        }
-        if digits <= 3, let bestLetters = letterCodes.first?.text {
-            return "Parking · \(bestLetters) \(bestNumber)"
-        }
-        if digits >= 4 { return bestNumber }
-        // Avoid treating short pure numbers as parking anchors (often plate fragments).
-        if digits <= 3 { return nil }
         return nil
+    }
+
+    private static func extractPlateContext(
+        from textWithSizes: [(text: String, size: CGFloat)]
+    ) -> String? {
+        let normalizedItems = textWithSizes
+            .map { (text: normalizeOCRText($0.text), size: $0.size) }
+            .filter { !$0.text.isEmpty }
+        guard let parsed = parseUAEPlate(from: normalizedItems) else { return nil }
+
+        var parts: [String] = []
+        if let emirate = parsed.emirate { parts.append(emirate) }
+        if let letters = parsed.letters { parts.append(letters) }
+        parts.append(parsed.number)
+
+        if parsed.emirate == nil, parsed.letters == nil {
+            return "Plate · \(parsed.number)"
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private struct ParsedUAEPlate {
+        var emirate: String?
+        var letters: String?
+        var number: String
+    }
+
+    private static let plateNoiseTokens = Set([
+        "UAE", "LTD", "LLC", "WWW", "COM", "THE", "AND", "FOR", "CAR", "TAXI"
+    ])
+
+    private static let emirateMatchers: [(label: String, patterns: [String])] = [
+        ("Abu Dhabi", ["ABU DHABI", "ABUDHABI", "ABU-DHABI", "أبوظبي", "ابوظبي"]),
+        ("Dubai", ["DUBAI", "DUBA", "DXB", "دبي"]),
+        ("Sharjah", ["SHARJAH", "SHJ", "الشارقة"]),
+        ("Ajman", ["AJMAN", "عجمان"]),
+        ("RAK", ["RAK", "RAS AL KHAIMAH", "RAS AL KHAIMA", "رأس الخيمة", "راس الخيمة"]),
+        ("Fujairah", ["FUJAIRAH", "FUJ", "الفجيرة"]),
+        ("UAQ", ["UAQ", "UMM AL QUWAIN", "ام القيوين"])
+    ]
+
+    private static func parseUAEPlate(
+        from items: [(text: String, size: CGFloat)]
+    ) -> ParsedUAEPlate? {
+        guard !items.isEmpty else { return nil }
+
+        let emirate = detectEmirate(in: items)
+        let ranked = items.sorted { $0.size > $1.size }
+
+        for item in ranked {
+            if let parsed = parseCombinedPlateToken(item.text) {
+                return ParsedUAEPlate(emirate: emirate ?? parsed.emirate, letters: parsed.letters, number: parsed.number)
+            }
+        }
+
+        if items.count >= 2 {
+            let letters = ranked.filter { isPlateLetterToken($0.text) }
+            let numbers = ranked.filter { isPlateNumberToken($0.text) }
+            if let letter = letters.first?.text, let number = numbers.first?.text {
+                return ParsedUAEPlate(emirate: emirate, letters: letter, number: number)
+            }
+        }
+
+        if let number = ranked.first(where: { isPlateNumberToken($0.text) })?.text {
+            let letters = ranked.first(where: { isPlateLetterToken($0.text) })?.text
+            return ParsedUAEPlate(emirate: emirate, letters: letters, number: number)
+        }
+
+        return nil
+    }
+
+    private static func detectEmirate(in items: [(text: String, size: CGFloat)]) -> String? {
+        for item in items {
+            let text = item.text
+            for matcher in emirateMatchers {
+                if matcher.patterns.contains(where: { text.contains($0) || text.localizedCaseInsensitiveContains($0) }) {
+                    return matcher.label
+                }
+            }
+        }
+        return nil
+    }
+
+    private static func parseCombinedPlateToken(_ text: String) -> ParsedUAEPlate? {
+        let compact = text.replacingOccurrences(of: " ", with: "")
+
+        if let groups = firstRegexGroups(in: compact, pattern: "^([A-Z]{1,3})([0-9]{3,6})$"),
+           groups.count == 2,
+           isPlateLetterToken(groups[0]),
+           isPlateNumberToken(groups[1]) {
+            return ParsedUAEPlate(emirate: nil, letters: groups[0], number: groups[1])
+        }
+
+        if let groups = firstRegexGroups(in: text, pattern: "^([A-Z]{1,3})\\s+([0-9]{3,6})$"),
+           groups.count == 2,
+           isPlateLetterToken(groups[0]),
+           isPlateNumberToken(groups[1]) {
+            return ParsedUAEPlate(emirate: nil, letters: groups[0], number: groups[1])
+        }
+
+        if let groups = firstRegexGroups(in: text, pattern: "^([0-9]{1,2})\\s+([A-Z]{1,3})\\s+([0-9]{3,6})$"),
+           groups.count == 3,
+           isPlateNumberToken(groups[2]) {
+            return ParsedUAEPlate(emirate: nil, letters: groups[1], number: groups[2])
+        }
+
+        if isPlateNumberToken(text) {
+            return ParsedUAEPlate(emirate: nil, letters: nil, number: text)
+        }
+
+        return nil
+    }
+
+    private static func firstRegexGroups(in text: String, pattern: String) -> [String]? {
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
+        let range = NSRange(text.startIndex..<text.endIndex, in: text)
+        guard let match = regex.firstMatch(in: text, range: range), match.numberOfRanges > 1 else {
+            return nil
+        }
+        var groups: [String] = []
+        for index in 1..<match.numberOfRanges {
+            guard let range = Range(match.range(at: index), in: text) else { return nil }
+            groups.append(String(text[range]))
+        }
+        return groups
+    }
+
+    private static func isPlateLetterToken(_ text: String) -> Bool {
+        guard text.range(of: "^[A-Z]{1,3}$", options: .regularExpression) != nil else { return false }
+        return !plateNoiseTokens.contains(text)
+    }
+
+    private static func isPlateNumberToken(_ text: String) -> Bool {
+        text.range(of: "^[0-9]{3,6}$", options: .regularExpression) != nil
     }
     
     // MARK: - Classification mapping
@@ -307,20 +609,32 @@ class VisionAnalyzer {
         return nil
     }
     
-    private func bestTextCandidate(from observation: VNRecognizedTextObservation) -> VNRecognizedText? {
-        let candidates = observation.topCandidates(3)
-        if let strong = candidates.first(where: { $0.confidence >= ocrMinConfidence }) {
+    private func bestTextCandidate(
+        from observation: VNRecognizedTextObservation,
+        plateMode: Bool = false
+    ) -> VNRecognizedText? {
+        let candidates = observation.topCandidates(plateMode ? 5 : 3)
+        let minConfidence = plateMode ? Float(0.22) : ocrMinConfidence
+        let fallbackConfidence = plateMode ? Float(0.12) : ocrFallbackConfidence
+
+        if let strong = candidates.first(where: { $0.confidence >= minConfidence }) {
             return strong
         }
-        if let fallback = candidates.first(where: { $0.confidence >= ocrFallbackConfidence }) {
+        if let fallback = candidates.first(where: { $0.confidence >= fallbackConfidence }) {
             return fallback
         }
         guard let top = candidates.first else { return nil }
-        // Keep a final fallback for short parking/plate-like tokens.
         let normalized = Self.normalizeOCRText(top.string)
         let hasParkingLikeToken = normalized.range(of: "^[PGBL][0-9]{1,3}(\\s?[A-Z]{1,2})?$", options: .regularExpression) != nil
-            || normalized.range(of: "^[A-Z]{1,3}[0-9]{1,4}$", options: .regularExpression) != nil
-        return hasParkingLikeToken ? top : nil
+            || normalized.range(of: "^[A-Z]{1,3}[0-9]{1,6}$", options: .regularExpression) != nil
+            || normalized.range(of: "^[A-Z]{1,3}\\s+[0-9]{3,6}$", options: .regularExpression) != nil
+        if hasParkingLikeToken { return top }
+        if plateMode,
+           normalized.range(of: "^[A-Z]{1,3}$", options: .regularExpression) != nil
+            || normalized.range(of: "^[0-9]{3,6}$", options: .regularExpression) != nil {
+            return top
+        }
+        return nil
     }
     
     private static func normalizeOCRText(_ raw: String) -> String {
@@ -434,6 +748,20 @@ class VisionAnalyzer {
         return resized
     }
 
+    /// iPhone JPEGs often carry EXIF orientation; raw `cgImage` can be sideways and break Vision OCR.
+    private static func cgImageForVision(from image: UIImage) -> CGImage? {
+        if image.imageOrientation == .up, let cgImage = image.cgImage {
+            return cgImage
+        }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = image.scale
+        let renderer = UIGraphicsImageRenderer(size: image.size, format: format)
+        let normalized = renderer.image { _ in
+            image.draw(in: CGRect(origin: .zero, size: image.size))
+        }
+        return normalized.cgImage
+    }
+
     #if DEBUG
     private struct DebugVisionLogEntry: Codable {
         struct OCRItem: Codable {
@@ -442,18 +770,21 @@ class VisionAnalyzer {
         }
 
         let timestamp: String
+        let imageId: String?
         let textWithSizes: [OCRItem]
         let smartLabel: String
         let classification: String
     }
 
     private static func logDebugAnalysis(
+        imageId: String?,
         textWithSizes: [(text: String, size: CGFloat)],
         smartLabel: String,
         classification: String
     ) {
         let entry = DebugVisionLogEntry(
             timestamp: ISO8601DateFormatter().string(from: Date()),
+            imageId: imageId,
             textWithSizes: textWithSizes.map {
                 .init(text: $0.text, size: Float($0.size))
             },
@@ -481,32 +812,121 @@ class VisionAnalyzer {
         }
     }
 
-    static func runDebugBatch() {
-        // TODO: Add park_001.jpg through park_047.jpg to the Xcode project bundle before running.
-        let filenames = (1...47).map { String(format: "park_%03d", $0) }
-        print("DEBUG BATCH START — processing \(filenames.count) images")
+    static func clearDebugVisionLog() {
+        debugLogQueue.sync {
+            guard let documentsURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else {
+                return
+            }
+            let logURL = documentsURL.appendingPathComponent("vision_log.json")
+            try? Data("[]".utf8).write(to: logURL, options: .atomic)
+        }
+        print("DEBUG BATCH — cleared vision_log.json")
+    }
+
+    private static func debugBatchImagesDirectory() -> URL? {
+        guard let documentsURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else {
+            return nil
+        }
+        let folder = documentsURL.appendingPathComponent("parking_baseline", isDirectory: true)
+        return FileManager.default.fileExists(atPath: folder.path) ? folder : nil
+    }
+
+    private static func debugBatchImageData(for imageId: String) -> (data: Data, source: String)? {
+        let extensions = ["jpg", "JPG", "jpeg", "JPEG"]
+        if let folder = debugBatchImagesDirectory() {
+            for ext in extensions {
+                let url = folder.appendingPathComponent("\(imageId).\(ext)")
+                if let data = try? Data(contentsOf: url) {
+                    return (data, "Documents/parking_baseline")
+                }
+            }
+        }
+        for ext in extensions {
+            if let url = Bundle.main.url(forResource: imageId, withExtension: ext),
+               let data = try? Data(contentsOf: url) {
+                return (data, "bundle")
+            }
+        }
+        return nil
+    }
+
+    static func debugBatchPreflight(lastIndex: Int = 84) -> (found: Int, missing: [String]) {
+        let imageIds = (1...lastIndex).map { String(format: "park_%03d", $0) }
+        var missing: [String] = []
+        for imageId in imageIds {
+            if debugBatchImageData(for: imageId) == nil {
+                missing.append(imageId)
+            }
+        }
+        return (imageIds.count - missing.count, missing)
+    }
+
+    static func runDebugBatch(lastIndex: Int = 84) {
+        let preflight = debugBatchPreflight(lastIndex: lastIndex)
+        print("DEBUG BATCH PREFLIGHT — found \(preflight.found)/\(lastIndex) images on device")
+        if !preflight.missing.isEmpty {
+            let preview = preflight.missing.prefix(5).joined(separator: ", ")
+            let suffix = preflight.missing.count > 5 ? " … +\(preflight.missing.count - 5) more" : ""
+            print("DEBUG BATCH PREFLIGHT — missing: \(preview)\(suffix)")
+            print("DEBUG BATCH HINT — run ModelExperiment/push_batch_to_device.sh from Mac, or add park_*.jpg to Recall target and rebuild")
+        }
+        guard preflight.found > 0 else {
+            print("DEBUG BATCH ABORT — no batch images found")
+            return
+        }
+
+        clearDebugVisionLog()
+
+        let imageIds = (1...lastIndex).map { String(format: "park_%03d", $0) }
+        let sourceHint = debugBatchImagesDirectory() == nil
+            ? "app bundle only"
+            : "Documents/parking_baseline (preferred) + bundle fallback"
+        print("DEBUG BATCH START — processing \(lastIndex) slots, source: \(sourceHint)")
 
         func processNext(at index: Int) {
-            guard index < filenames.count else {
+            guard index < imageIds.count else {
                 print("DEBUG BATCH COMPLETE — vision_log.json written")
+                printHeuristicLabelsDict()
                 return
             }
 
-            let name = filenames[index]
-            guard let url = Bundle.main.url(forResource: name, withExtension: "jpg"),
-                  let imageData = try? Data(contentsOf: url) else {
-                print("DEBUG BATCH SKIP — missing or unreadable \(name).jpg")
+            let imageId = imageIds[index]
+            guard let payload = debugBatchImageData(for: imageId) else {
+                print("DEBUG BATCH SKIP — missing image for \(imageId)")
                 processNext(at: index + 1)
                 return
             }
-            print("DEBUG BATCH \(index + 1)/\(filenames.count) — \(name).jpg")
+            print("DEBUG BATCH \(index + 1)/\(imageIds.count) — \(imageId) [\(payload.source)]")
 
-            VisionAnalyzer.shared.analyze(imageData: imageData) { _ in
+            VisionAnalyzer.shared.analyze(imageData: payload.data, debugImageId: imageId) { analysis in
+                let tokenCount = analysis.detectedText.count
+                if tokenCount == 0 {
+                    print("DEBUG BATCH WARN — \(imageId): 0 OCR tokens → \(analysis.smartLabel)")
+                } else {
+                    print("DEBUG BATCH OK — \(imageId): \(tokenCount) tokens → \(analysis.smartLabel)")
+                }
                 processNext(at: index + 1)
             }
         }
 
         processNext(at: 0)
+    }
+
+    static func printHeuristicLabelsDict() {
+        guard let logURL = debugLogFileURL(),
+              let data = try? Data(contentsOf: logURL),
+              let entries = try? JSONDecoder().decode([DebugVisionLogEntry].self, from: data) else {
+            print("DEBUG BATCH — could not read vision_log.json for HEURISTIC_LABELS")
+            return
+        }
+
+        var lines: [String] = []
+        for entry in entries {
+            guard let imageId = entry.imageId else { continue }
+            let label = entry.smartLabel.replacingOccurrences(of: "'", with: "\\'")
+            lines.append("    '\(imageId)': '\(label)'")
+        }
+        print("DEBUG HEURISTIC_LABELS — paste into notebook:\nHEURISTIC_LABELS = {\n" + lines.joined(separator: ",\n") + "\n}")
     }
 
     static func debugLogFileURL() -> URL? {
@@ -516,6 +936,26 @@ class VisionAnalyzer {
         }
         let logURL = documentsURL.appendingPathComponent("vision_log.json")
         return fileManager.fileExists(atPath: logURL.path) ? logURL : nil
+    }
+
+    /// Simulator-friendly: prints full path in Xcode console for terminal copy.
+    static func printDebugLogLocation() {
+        guard let url = debugLogFileURL() else {
+            print("DEBUG EXPORT — vision_log.json not found (run batch first)")
+            return
+        }
+        let entryCount: Int = {
+            guard let data = try? Data(contentsOf: url),
+                  let entries = try? JSONDecoder().decode([DebugVisionLogEntry].self, from: data) else {
+                return 0
+            }
+            return entries.count
+        }()
+        print("DEBUG EXPORT — vision_log.json (\(entryCount) entries)")
+        print("DEBUG EXPORT PATH:")
+        print(url.path)
+        print("DEBUG EXPORT — terminal copy:")
+        print("cp \"\(url.path)\" ~/Downloads/vision_log.json")
     }
     #endif
 }

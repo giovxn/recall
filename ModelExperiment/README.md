@@ -29,3 +29,31 @@ From `parking_baseline/` (Tesseract must be installed and on `PATH`):
 cd parking_baseline
 python baseline_eval.py --images . --labels labels.csv
 ```
+
+### Apple Vision batch on Simulator (does not work)
+
+iOS Simulator often fails Vision with `Failed to create espresso context` — all labels become `Memory`. Use Mac export instead:
+
+```bash
+cd ModelExperiment/parking_baseline
+python export_vision_log.py --images . --labels labels.csv --output vision_log.json
+```
+
+Upload `vision_log.json` to Colab / Drive and re-run notebook Cell 2 onward.
+
+After exporting from iPhone, sync into `labels.csv`:
+
+```bash
+cd ModelExperiment/parking_baseline
+python apply_vision_log.py
+```
+
+### Full 84-image vision_log (when phone batch only covered 001–047)
+
+```bash
+cd ModelExperiment/parking_baseline
+python merge_vision_log.py    # keeps iPhone entries, fills 048–084 via Tesseract
+python apply_vision_log.py    # updates labels.csv ocr_tokens + heuristic_label
+```
+
+For **100% Apple Vision** on all 84: copy all images to app bundle (or push to device — see `push_batch_to_device.sh`), re-run **Run Batch** on iPhone, export log, replace `vision_log.json`.
